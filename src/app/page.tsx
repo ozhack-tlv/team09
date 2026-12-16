@@ -11,7 +11,7 @@ export default function Home() {
         <section className="flex flex-col gap-4">
           <Label>HELLO, WORLD</Label>
           <h1 className="text-4xl font-bold leading-tight sm:text-5xl">
-            האתר של הצוות עלה לאוויר
+            האתר של ניצן, דנה ומעין
             <span className="cursor ms-2" aria-hidden />
           </h1>
           <p className="text-lg text-muted">
