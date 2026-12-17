@@ -1,0 +1,157 @@
+// DEMO DATA ONLY. Places, prices, accessibility and travel times here are invented
+// to demonstrate the matching engine. They are NOT verified real-world information.
+// In a real product this file is replaced by a venues database + a maps/transit API.
+
+export type Tri = boolean | null; // null = unknown (not verified)
+
+export type Venue = {
+  id: string;
+  name: string;
+  category: string;
+  city: string;
+  area: string;
+  price: number; // estimated ₪ per person
+  hasFood: boolean;
+  kosher: boolean;
+  celiacSafe: boolean; // separate kitchen / certified, not just "gluten free option"
+  glutenFreeOptions: boolean;
+  vegetarianOptions: boolean;
+  veganOptions: boolean;
+  special: boolean; // a "special experience" that costs more
+  access: Record<string, Tri>;
+  blurb: string;
+};
+
+type A = Partial<Record<"wheelchair" | "stepFree" | "elevator" | "toilet" | "transitAccess" | "quiet", Tri>>;
+
+const acc = (a: A): Record<string, Tri> => ({
+  wheelchair: null,
+  stepFree: null,
+  elevator: null,
+  toilet: null,
+  transitAccess: null,
+  quiet: null,
+  ...a,
+});
+const FULL = acc({ wheelchair: true, stepFree: true, elevator: true, toilet: true, transitAccess: true });
+
+function v(
+  id: string,
+  name: string,
+  category: string,
+  city: string,
+  area: string,
+  price: number,
+  food: Partial<Pick<Venue, "hasFood" | "kosher" | "celiacSafe" | "glutenFreeOptions" | "vegetarianOptions" | "veganOptions">>,
+  access: Record<string, Tri>,
+  blurb: string,
+  special = false,
+): Venue {
+  return {
+    id,
+    name,
+    category,
+    city,
+    area,
+    price,
+    hasFood: false,
+    kosher: false,
+    celiacSafe: false,
+    glutenFreeOptions: false,
+    vegetarianOptions: false,
+    veganOptions: false,
+    ...food,
+    special,
+    access,
+    blurb,
+  };
+}
+
+const FOOD_ALL = { hasFood: true, vegetarianOptions: true, veganOptions: true, glutenFreeOptions: true };
+
+export const VENUES: Venue[] = [
+  // Tel Aviv
+  v("ta-bowl", "באולינג הנמל", "bowling", "tel-aviv", "נמל תל אביב", 65, { hasFood: true, vegetarianOptions: true }, { ...FULL, quiet: false }, "8 מסלולים, מוזיקה ושולחנות ישיבה. יש בר נשנושים."),
+  v("ta-cinema", "קולנוע הצפון (דמו)", "cinema", "tel-aviv", "צפון העיר", 48, { hasFood: true, kosher: true, vegetarianOptions: true }, { ...FULL, quiet: null }, "אולמות גדולים, מקומות לכיסאות גלגלים בשורות האחרונות."),
+  v("ta-escape", "חדר בריחה: המעבדה הסודית", "escape", "tel-aviv", "פלורנטין", 95, {}, acc({ wheelchair: false, stepFree: false, elevator: false, quiet: true }), "חדר בריחה של 60 דקות לקבוצות של 3 עד 6. ירידה במדרגות.", true),
+  v("ta-cafe", "קפה רוטשילד", "cafe", "tel-aviv", "שדרות רוטשילד", 45, { ...FOOD_ALL, kosher: true }, acc({ wheelchair: true, stepFree: true, toilet: true, transitAccess: true, quiet: true }), "בית קפה רגוע עם מרפסת על השדרה."),
+  v("ta-burger", "בורגר ביץ'", "fastfood", "tel-aviv", "חוף גורדון", 58, { hasFood: true, kosher: true, vegetarianOptions: true, veganOptions: true }, acc({ wheelchair: true, stepFree: true, toilet: false, transitAccess: true, quiet: false }), "המבורגרים מול הים, יש גם המבורגר טבעוני."),
+  v("ta-games", "גיימינג זון", "games", "tel-aviv", "מתחם שרונה", 70, { hasFood: true, vegetarianOptions: true }, { ...FULL, quiet: false }, "משחקי מכונה, VR ושולחנות הוקי אוויר."),
+  v("ta-paint", "סטודיו צבע וכוס", "creative", "tel-aviv", "יפו", 55, {}, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: true, transitAccess: null }), "סדנת ציור על קרמיקה. לוקחים הביתה את מה שהכנתם."),
+  v("ta-park", "פיקניק ואופניים בפארק (דמו)", "nature", "tel-aviv", "פארק הירקון", 0, {}, acc({ wheelchair: true, stepFree: true, toilet: null, transitAccess: true, quiet: true }), "פיקניק על הדשא, השכרת אופניים אפשרית בתשלום."),
+  v("ta-pasta", "פסטה בר לבונטין", "food", "tel-aviv", "לבונטין", 75, { ...FOOD_ALL, celiacSafe: true }, acc({ wheelchair: false, stepFree: false, toilet: false, quiet: false }), "מטבח נפרד ללא גלוטן, מתאים לצליאק. כניסה עם 3 מדרגות."),
+  v("ta-sushi", "סושי שוק", "food", "tel-aviv", "שוק הכרמל", 85, { hasFood: true, kosher: true, glutenFreeOptions: true, vegetarianOptions: true, veganOptions: true }, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: false, transitAccess: true }), "סושי כשר, אפשר להחליף לרוטב ללא גלוטן.", true),
+  v("ta-library", "הספרייה העירונית (דמו)", "study", "tel-aviv", "מרכז העיר", 0, {}, { ...FULL, quiet: true }, "חדרי למידה שקטים לקבוצות. כניסה חופשית."),
+  v("ta-museum", "סדנת אמנות לנוער במוזיאון (דמו)", "creative", "tel-aviv", "שדרות שאול המלך", 30, {}, { ...FULL, quiet: true }, "סדנה מודרכת בחללי המוזיאון. מחיר נוער."),
+  v("ta-sport", "קיר טיפוס ספייס", "sport", "tel-aviv", "אזור התעשייה", 80, {}, acc({ wheelchair: false, stepFree: true, toilet: true, quiet: false }), "קיר טיפוס עם מדריכים, מתאים למתחילים.", true),
+
+  // Ramat Gan
+  v("rg-bowl", "באולינג הקניון (דמו)", "bowling", "ramat-gan", "קניון", 55, { hasFood: true, kosher: true, vegetarianOptions: true }, { ...FULL, quiet: false }, "באולינג בתוך קניון, יש חניה וגישה לתחבורה ציבורית."),
+  v("rg-park", "אגם ופארק עירוני (דמו)", "nature", "ramat-gan", "פארק", 0, {}, acc({ wheelchair: true, stepFree: true, toilet: true, transitAccess: true, quiet: true }), "אגם, סירות פדלים בתשלום וטיילת נגישה."),
+  v("rg-board", "בית קפה משחקי קופסה", "games", "ramat-gan", "בורסה", 35, { hasFood: true, kosher: true, vegetarianOptions: true, veganOptions: true, glutenFreeOptions: true }, acc({ wheelchair: true, stepFree: true, elevator: true, toilet: true, transitAccess: true, quiet: true }), "מאות משחקי קופסה, 35 ₪ לשולחן כולל שתייה."),
+  v("rg-pizza", "פיצה רמת גן", "fastfood", "ramat-gan", "ביאליק", 40, { hasFood: true, kosher: true, vegetarianOptions: true, glutenFreeOptions: true }, acc({ wheelchair: true, stepFree: null, toilet: null, quiet: false }), "פיצה במשולשים, יש בצק ללא גלוטן (לא מתאים לצליאק)."),
+  v("rg-cinema", "קולנוע הבורסה (דמו)", "cinema", "ramat-gan", "בורסה", 42, { hasFood: true, vegetarianOptions: true }, { ...FULL, quiet: null }, "קולנוע קטן עם הקרנות מוזלות לנוער."),
+
+  // Rishon
+  v("rs-escape", "אסקייפ ראשון", "escape", "rishon", "מערב העיר", 85, {}, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: true, transitAccess: null }), "חדר בריחה נגיש בקומת קרקע.", true),
+  v("rs-bowl", "סופרבול ראשון", "bowling", "rishon", "מתחם הבילוי", 50, { hasFood: true, vegetarianOptions: true }, acc({ wheelchair: null, stepFree: null, toilet: null, quiet: false }), "באולינג וביליארד. מידע על נגישות לא זמין."),
+
+  // Modiin
+  v("md-park", "פארק העיר מודיעין (דמו)", "nature", "modiin", "מרכז העיר", 0, {}, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: true, transitAccess: true }), "פארק גדול עם אגם ומסלולי הליכה."),
+  v("md-escape", "חדר בריחה מודיעין", "escape", "modiin", "אזור התעשייה", 80, {}, acc({ wheelchair: false, stepFree: false, quiet: true }), "שני חדרים בדרגות קושי שונות.", true),
+
+  // Netanya
+  v("nt-beach", "חוף נתניה וטיילת", "nature", "netanya", "הטיילת", 0, {}, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: false, transitAccess: true }), "טיילת נגישה ומעלית אל החוף."),
+  v("nt-games", "לונה גיימס נתניה", "games", "netanya", "פולג", 60, { hasFood: true, vegetarianOptions: true }, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: false }), "לייזר טאג ומשחקי מכונה."),
+
+  // Jerusalem
+  v("jm-escape", "אסקייפ העיר העתיקה", "escape", "jerusalem", "מרכז העיר", 90, {}, acc({ wheelchair: false, stepFree: false, quiet: true }), "חדר בריחה בהשראת מנהרות עתיקות.", true),
+  v("jm-cafe", "קפה עמק רפאים", "cafe", "jerusalem", "המושבה הגרמנית", 50, { ...FOOD_ALL, kosher: true }, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: true, transitAccess: true }), "בית קפה כשר חלבי עם אפשרויות טבעוניות."),
+  v("jm-shuk", "סיור אוכל במחנה יהודה", "food", "jerusalem", "שוק מחנה יהודה", 70, { hasFood: true, kosher: true, vegetarianOptions: true, veganOptions: true }, acc({ wheelchair: true, stepFree: true, toilet: null, quiet: false, transitAccess: true }), "טועמים 6 דוכנים בשוק."),
+
+  // Haifa
+  v("hf-escape", "חדר בריחה הדר", "escape", "haifa", "הדר", 75, {}, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: true }), "חדר בריחה נגיש לכיסא גלגלים."),
+  v("hf-games", "משחקיית הקניון (דמו)", "games", "haifa", "גרנד קניון", 65, { hasFood: true, kosher: true, vegetarianOptions: true }, { ...FULL, quiet: false }, "אטרקציות ומשחקים בתוך קניון."),
+
+  // Beer Sheva
+  v("bs-cinema", "קולנוע הנגב (דמו)", "cinema", "beer-sheva", "מרכז העיר", 40, { hasFood: true, kosher: true, vegetarianOptions: true }, { ...FULL, quiet: null }, "קולנוע עם הנחות לבני נוער."),
+  v("bs-park", "פארק הנחל (דמו)", "nature", "beer-sheva", "פארק הנחל", 0, {}, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: true, transitAccess: true }), "אגם, שבילי אופניים ומדשאות."),
+];
+
+export const venueById = (id: string | null | undefined) => VENUES.find((x) => x.id === id);
+
+// Approximate door-to-door public transport times in minutes (DEMO estimate, not live data).
+const T: Record<string, number> = {
+  "tel-aviv|ramat-gan": 20, "tel-aviv|rishon": 30, "tel-aviv|modiin": 45, "tel-aviv|netanya": 45,
+  "tel-aviv|jerusalem": 60, "tel-aviv|haifa": 75, "tel-aviv|beer-sheva": 85,
+  "ramat-gan|rishon": 40, "ramat-gan|modiin": 50, "ramat-gan|netanya": 45, "ramat-gan|jerusalem": 70,
+  "ramat-gan|haifa": 80, "ramat-gan|beer-sheva": 95,
+  "rishon|modiin": 50, "rishon|netanya": 70, "rishon|jerusalem": 75, "rishon|haifa": 100, "rishon|beer-sheva": 80,
+  "modiin|netanya": 85, "modiin|jerusalem": 40, "modiin|haifa": 110, "modiin|beer-sheva": 110,
+  "netanya|jerusalem": 110, "netanya|haifa": 45, "netanya|beer-sheva": 130,
+  "jerusalem|haifa": 120, "jerusalem|beer-sheva": 100,
+  "haifa|beer-sheva": 160,
+};
+
+function transitTime(a: string, b: string) {
+  if (a === b) return 20;
+  return T[`${a}|${b}`] ?? T[`${b}|${a}`] ?? 150;
+}
+
+export type Leg = { minutes: number; mode: string; transfers: number } | null;
+
+// Best estimated trip for one person, given the transport modes they accept.
+export function travel(from: string, to: string, modes: string[]): Leg {
+  const options: NonNullable<Leg>[] = [];
+  const m = modes.length ? modes : ["transit"];
+  if (m.includes("walk") && from === to) options.push({ minutes: 20, mode: "walk", transfers: 0 });
+  if (m.includes("transit") || m.includes("train")) {
+    const t = transitTime(from, to);
+    options.push({ minutes: t, mode: m.includes("train") && t >= 40 ? "train" : "transit", transfers: from === to ? 0 : t <= 45 ? 1 : 2 });
+  }
+  if (m.includes("car")) {
+    options.push({ minutes: from === to ? 15 : Math.round(transitTime(from, to) * 0.75), mode: "car", transfers: 0 });
+  }
+  if (!options.length) return null;
+  return options.sort((x, y) => x.minutes - y.minutes)[0];
+}

@@ -1,0 +1,89 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { sql } from "@/lib/db";
+import { venueById } from "@/lib/demo-data";
+import { getUser } from "@/lib/session";
+import { normalizePrefs } from "@/lib/types";
+
+const TIME = /^\d{2}:\d{2}$/;
+
+function newCode() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  let s = "";
+  for (let i = 0; i < 7; i++) s += abc[Math.floor(Math.random() * abc.length)];
+  return s;
+}
+
+export async function createOuting(formData: FormData) {
+  const user = await getUser();
+  if (!user) redirect("/register?next=/inner");
+  const title = String(formData.get("title") ?? "").trim().slice(0, 80) || "היציאה שלנו";
+  const date = String(formData.get("date") ?? "");
+  const from = String(formData.get("from") ?? "");
+  const to = String(formData.get("to") ?? "");
+  const duration = Math.min(600, Math.max(30, Number(formData.get("duration")) || 120));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !TIME.test(from) || !TIME.test(to) || from >= to) redirect("/inner?error=1");
+
+  const code = newCode();
+  await sql`
+    insert into outings (code, title, creator_id, date, window_from, window_to, duration_min)
+    values (${code}, ${title}, ${user.id}, ${date}, ${from}, ${to}, ${duration})`;
+  // The creator answers the questionnaire too (prefilled from the profile)
+  redirect(`/o/${code}/join?created=1`);
+}
+
+export async function joinOuting(formData: FormData) {
+  const code = String(formData.get("code") ?? "");
+  const user = await getUser();
+  if (!user) redirect(`/register?next=/o/${code}/join`);
+  const prefs = normalizePrefs(JSON.parse(String(formData.get("prefs") ?? "{}")), user.city);
+  prefs.budgetMax = Math.max(0, Math.min(1000, Number(prefs.budgetMax) || 0));
+  prefs.maxTravelMin = Math.max(10, Math.min(300, Number(prefs.maxTravelMin) || 45));
+
+  const rows = await sql`select id from outings where code = ${code}`;
+  if (!rows[0]) redirect("/inner");
+  const json = JSON.stringify(prefs);
+  await sql`
+    insert into participants (outing_id, user_id, prefs) values (${rows[0].id}, ${user.id}, ${json}::jsonb)
+    on conflict (outing_id, user_id) do update set prefs = excluded.prefs`;
+  if (formData.get("saveProfile")) await sql`update users set prefs = ${json}::jsonb, city = ${prefs.city} where id = ${user.id}`;
+  revalidatePath(`/o/${code}`);
+  redirect(`/o/${code}?joined=1`);
+}
+
+export async function vote(formData: FormData) {
+  const code = String(formData.get("code") ?? "");
+  const venue = String(formData.get("venue") ?? "");
+  const user = await getUser();
+  if (!user || !venueById(venue)) redirect(`/o/${code}/match`);
+  // Only participants of this outing may vote
+  await sql`
+    insert into votes (outing_id, user_id, venue_id)
+    select o.id, ${user.id}, ${venue} from outings o
+    join participants p on p.outing_id = o.id and p.user_id = ${user.id}
+    where o.code = ${code}
+    on conflict (outing_id, user_id) do update set venue_id = excluded.venue_id`;
+  revalidatePath(`/o/${code}/match`);
+}
+
+export async function chooseVenue(formData: FormData) {
+  const code = String(formData.get("code") ?? "");
+  const venue = String(formData.get("venue") ?? "");
+  const user = await getUser();
+  if (!user || !venueById(venue)) redirect(`/o/${code}/match`);
+  await sql`update outings set chosen_venue = ${venue} where code = ${code} and creator_id = ${user.id}`;
+  revalidatePath(`/o/${code}`);
+  revalidatePath(`/o/${code}/match`);
+  revalidatePath("/me");
+}
+
+export async function saveProfile(formData: FormData) {
+  const user = await getUser();
+  if (!user) redirect("/register?next=/profile");
+  const prefs = normalizePrefs(JSON.parse(String(formData.get("prefs") ?? "{}")), user.city);
+  await sql`update users set prefs = ${JSON.stringify(prefs)}::jsonb, city = ${prefs.city} where id = ${user.id}`;
+  revalidatePath("/profile");
+  redirect("/profile?saved=1");
+}
