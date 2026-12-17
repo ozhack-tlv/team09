@@ -263,57 +263,18 @@ const SCENES: (() => ReactNode)[] = [
   ),
 ];
 
+// The narrator reads EVERYTHING that is shown on screen, in the order it appears.
+// (English words are written the way they sound in Hebrew so the voice pronounces them well.)
 const NARRATION = [
-  "יום שישי, עשר בלילה. החברים שואלים: אז מה עושים? אחד לא יודע, השני רוצה כשר, השלישי רוצה זול, והרביעי רוצה נגיש. אחרי שלוש שעות של גלילה, כולם נרדמו.",
-  "אז הנה הרעיון: טריפל. פחות גלילה, יותר יוצאים. אתר שמתכנן את היציאה המושלמת בשבילכם, לפי מה שכולם רוצים, עם ציון שקוף ובלי ויכוחים.",
-  "יש שתי דרכים לצאת. אינר סירקל, מתכננים עם החברים שלכם. ואופן סירקל, מצטרפים ליציאות פתוחות של אחרים.",
-  "כל אחד עונה על שאלון קצר: אוכל, תקציב, נגישות, כשרות וזמן הגעה. סמארט מאץ' מחשב ונותן ציון שקוף, ואפילו מסביר למה. בלי קסמים.",
-  "עכשיו מצביעים. אם יש רוב, היציאה נסגרת עם קונפטי. ואם אין רוב, מצביעים שוב, רק על מה שנבחר. בלי דרמה.",
-  "ואם רוצים להגיע ביחד, אפשר לפתוח מונית משותפת, הלוך וחזור. רואים מחיר לאדם, מקומות וזמן נסיעה. זו הדמיה, כמובן.",
-  "ביציאה פתוחה, מבקשים להצטרף והיוצר מאשר. יש אימות גיל, נפגשים רק במקום ציבורי, אפשר לדווח ולחסום, ואין צאט פרטי עם זרים.",
-  "ואלה אנחנו: דנה, ניצן ומעיין. תבחרו בנו! צוות טריפל, מקום ראשון!",
+  "יום שישי. עשר בלילה. אז מה עושים? לא יודעת, מה איתכם? לא משנה לי. רק לא יקר, ושיהיה כשר, ונגיש. ושלא רחוק! ושלא מלא! אחרי שלוש שעות גלילה, כולם נרדמו.",
+  "הרעיון: טריפל. פחות גלילה, יותר יוצאים. אתר שמתכנן את היציאה המושלמת בשבילכם: לפי מה שכולם רוצים, עם ציון שקוף, בלי ויכוחים.",
+  "שתי דרכים לצאת. אינר סירקל: מתכננים עם החברים שלכם. אופן סירקל: מצטרפים ליציאות פתוחות של אחרים.",
+  "סמארט מאץ': כל אחד עונה, האתר מחשב. אוכל, תקציב, נגישות, כשר, זמן הגעה. המסעדה המנצחת: תשעים ושתיים מתוך מאה. תחומי עניין, הוגנות בנסיעה, תקציב. והכי חשוב: רואים למה, שום קסם שחור.",
+  "מצביעים, ואם יש רוב, זה סגור! אין רוב? מצביעים שוב, רק על מה שנבחר. בלי דרמה.",
+  "וגם מונית משותפת הלוך וחזור. בערך שבעים שקלים לאדם, ארבעה מקומות, בערך חמישים דקות הלוך וחזור. הדמיה: אומדן מחיר, נהג לדוגמה.",
+  "אופן סירקל: יציאה פתוחה, בטוחה. בקשת הצטרפות. היוצר מאשר. אימות גיל, הדמיה: אותו גיל, עד חצי שנה יותר. רק במקום ציבורי. דיווח וחסימה. בלי צאט פרטי עם זרים.",
+  "תבחרו בנו! צוות טריפל, מקום ראשון! תבחרו בניצן, דנה ומעיין, המנצחות! או בקיצור: צוות טריפל!",
 ];
-
-// Soft background music: slow chords + a gentle arpeggio, synthesized in the browser (no audio files).
-function startMusic(): () => void {
-  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new Ctx();
-  const master = ctx.createGain();
-  master.gain.value = 0.5;
-  master.connect(ctx.destination);
-  const chords = [
-    [261.63, 329.63, 392.0],
-    [220.0, 261.63, 329.63],
-    [174.61, 220.0, 261.63],
-    [196.0, 246.94, 293.66],
-  ];
-  const note = (freq: number, t: number, dur: number, vol: number, type: OscillatorType) => {
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = type;
-    o.frequency.value = freq;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.15);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(master);
-    o.start(t);
-    o.stop(t + dur + 0.1);
-  };
-  let i = 0;
-  const bar = () => {
-    const t = ctx.currentTime + 0.05;
-    const ch = chords[i % chords.length];
-    ch.forEach((f) => note(f / 2, t, 3.4, 0.035, "sine"));
-    [...ch, ch[1]].forEach((f, k) => note(f * 2, t + k * 0.75, 1.4, 0.02, "triangle"));
-    i++;
-  };
-  bar();
-  const id = setInterval(bar, 3000);
-  return () => {
-    clearInterval(id);
-    ctx.close();
-  };
-}
 
 export function TripleVideo() {
   const [scene, setScene] = useState(0);
@@ -322,12 +283,6 @@ export function TripleVideo() {
   const [ready, setReady] = useState({ t: false, s: true });
   const playingRef = useRef(true);
   const last = SCENES.length - 1;
-
-  // Background music while sound is on.
-  useEffect(() => {
-    if (!sound || !playing) return;
-    return startMusic();
-  }, [sound, playing]);
 
   // Narration + minimum scene time. A scene ends when both the timer and the narration are done.
   useEffect(() => {
@@ -381,7 +336,7 @@ export function TripleVideo() {
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <button className="btn btn-clay !py-1.5" onClick={() => setSound((v) => !v)}>
-          {sound ? "🔇 כיבוי קריינות ומוזיקה" : "🔊 הפעלת קריינות ומוזיקה"}
+          {sound ? "🔇 כיבוי קריינות" : "🔊 הפעלת קריינות"}
         </button>
         <button className="btn btn-ghost !py-1.5" onClick={() => setScene((x) => Math.max(0, x - 1))}>→ אחורה</button>
         <button className="btn btn-ghost !py-1.5" onClick={() => setPlaying((v) => !v)}>{playing ? "⏸ עצירה" : "▶ המשך"}</button>
