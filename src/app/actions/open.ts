@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
+import { notify } from "@/lib/notify";
 import { getUser } from "@/lib/session";
 import { ACCESS, CITIES, INTERESTS } from "@/lib/types";
 
@@ -47,7 +48,7 @@ export async function requestJoin(formData: FormData) {
   if (!user) redirect(`/register?next=/open/${id}`);
   const message = str(formData, "message", 200);
   const guardian = formData.get("guardian") === "on";
-  const rows = await sql`select creator_id, age_min, age_max from open_outings where id = ${id} and status = 'open'`;
+  const rows = await sql`select creator_id, title, age_min, age_max from open_outings where id = ${id} and status = 'open'`;
   const o = rows[0];
   if (!o || o.creator_id === user.id) redirect(`/open/${id}`);
   if (user.age < o.age_min || user.age > o.age_max) redirect(`/open/${id}?error=age`);
@@ -57,6 +58,7 @@ export async function requestJoin(formData: FormData) {
   await sql`
     insert into join_requests (open_id, user_id, message, guardian_ok) values (${id}, ${user.id}, ${message}, ${guardian})
     on conflict (open_id, user_id) do nothing`;
+  await notify(o.creator_id, `${user.name} ביקש/ה להצטרף ל"${o.title}"`, `/open/${id}`);
   revalidatePath(`/open/${id}`);
   revalidatePath("/me");
 }
@@ -77,7 +79,7 @@ export async function decideRequest(formData: FormData) {
   const user = await getUser();
   if (!user) return;
   const rows = await sql`
-    select r.open_id, o.capacity,
+    select r.open_id, r.user_id, o.title, o.capacity,
       (select count(*)::int from join_requests x where x.open_id = o.id and x.status = 'approved') as approved
     from join_requests r join open_outings o on o.id = r.open_id
     where r.id = ${requestId} and o.creator_id = ${user.id}`;
@@ -85,6 +87,7 @@ export async function decideRequest(formData: FormData) {
   if (!r) return;
   if (decision === "approved" && r.approved >= r.capacity) redirect(`/open/${r.open_id}?error=full`);
   await sql`update join_requests set status = ${decision} where id = ${requestId}`;
+  await notify(r.user_id, decision === "approved" ? `הבקשה שלך להצטרף ל"${r.title}" אושרה! 🎉` : `הבקשה שלך להצטרף ל"${r.title}" לא אושרה הפעם`, `/open/${r.open_id}`);
   revalidatePath(`/open/${r.open_id}`);
   revalidatePath("/open");
   revalidatePath("/me");

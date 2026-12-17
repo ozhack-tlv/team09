@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
+import { sql } from "@/lib/db";
 import { getUser } from "@/lib/session";
 import { Logo } from "./Logo";
 
@@ -48,11 +49,18 @@ function SignUp() {
 async function UserChip() {
   const user = await getUser().catch(() => null);
   if (!user) return <SignUp />;
+  const unread = await sql`select count(*)::int as n from notifications where user_id = ${user.id} and not read`.then((r) => r[0].n as number).catch(() => 0);
   return (
+    <>
+    <Link href="/notifications" className="relative grid h-9 w-9 place-items-center rounded-full border-2 border-forest text-lg" title="עדכונים" aria-label={unread ? `${unread} עדכונים חדשים` : "עדכונים"}>
+      🔔
+      {unread > 0 && <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-clay px-1 text-xs font-bold text-white">{unread}</span>}
+    </Link>
     <Link href="/profile" className="btn btn-primary !px-3 !py-1.5 text-sm" title="הפרופיל שלי">
       <span className="grid h-6 w-6 place-items-center rounded-full bg-cream text-xs text-forest">{user.name.slice(0, 1)}</span>
       {user.name}
     </Link>
+    </>
   );
 }
 

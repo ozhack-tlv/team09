@@ -57,7 +57,7 @@ export async function signUp(formData: FormData) {
   const { data, error } = await auth.signUp.email({ email, password, name: profile.name });
   if (error || !data?.user) {
     const exists = /exist/i.test(error?.message ?? "");
-    redirect(`/register?mode=${exists ? "signin" : "signup"}&error=${exists ? "exists" : "signup"}&${q(next)}`);
+    redirect(`/register?mode=${exists ? "signin" : "signup"}&error=${exists ? "exists" : "signup"}&detail=${encodeURIComponent((error?.message ?? "").slice(0, 120))}&${q(next)}`);
   }
   await leaveDemo();
   await linkProfile(data.user.id, profile);

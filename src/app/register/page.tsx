@@ -59,7 +59,12 @@ async function Forms({ searchParams }: { searchParams: SP }) {
         <span className="h-px flex-1 bg-sage" /> או עם אימייל <span className="h-px flex-1 bg-sage" />
       </div>
 
-      {error && <p className="mb-4 rounded-2xl bg-blush p-3 text-sm">{error}</p>}
+      {error && (
+        <p className="mb-4 rounded-2xl bg-blush p-3 text-sm">
+          {error}
+          {typeof sp.detail === "string" && sp.detail && <span dir="ltr" className="mt-1 block text-xs text-soft">{sp.detail}</span>}
+        </p>
+      )}
 
       <form action={signup ? signUp : signIn} className="flex flex-col gap-4">
         <input type="hidden" name="next" value={next} />

@@ -198,11 +198,11 @@ export function PrefsForm({ initial, action, submitLabel, saveToProfileOption, h
         </button>
         {stepError && <span className="text-sm text-clay">{stepError}</span>}
         {last ? (
-          <button className="btn btn-clay" disabled={pending || !!stepError}>
+          <button key="submit" type="submit" className="btn btn-clay" disabled={pending || !!stepError}>
             {pending ? "שומר..." : submitLabel}
           </button>
         ) : (
-          <button type="button" className="btn btn-primary" disabled={!!stepError} onClick={() => setStep((s) => s + 1)}>
+          <button key="next" type="button" className="btn btn-primary" disabled={!!stepError} onClick={() => setStep((s) => s + 1)}>
             הבא ←
           </button>
         )}

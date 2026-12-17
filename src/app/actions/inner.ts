@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
 import { venueById } from "@/lib/demo-data";
+import { notify } from "@/lib/notify";
 import { getUser } from "@/lib/session";
 import { normalizePrefs } from "@/lib/types";
 
@@ -42,12 +43,14 @@ export async function joinOuting(formData: FormData) {
   prefs.budgetMax = Math.max(0, Math.min(1000, Number(prefs.budgetMax) || 0));
   prefs.maxTravelMin = Math.max(10, Math.min(300, Number(prefs.maxTravelMin) || 45));
 
-  const rows = await sql`select id from outings where code = ${code}`;
+  const rows = await sql`select id, creator_id, title from outings where code = ${code}`;
   if (!rows[0]) redirect("/inner");
   const json = JSON.stringify(prefs);
+  const already = await sql`select 1 from participants where outing_id = ${rows[0].id} and user_id = ${user.id}`;
   await sql`
     insert into participants (outing_id, user_id, prefs) values (${rows[0].id}, ${user.id}, ${json}::jsonb)
     on conflict (outing_id, user_id) do update set prefs = excluded.prefs`;
+  if (!already.length && rows[0].creator_id !== user.id) await notify(rows[0].creator_id, `${user.name} הצטרף/ה ליציאה "${rows[0].title}" 🎉`, `/o/${code}`);
   if (formData.get("saveProfile")) await sql`update users set prefs = ${json}::jsonb, city = ${prefs.city} where id = ${user.id}`;
   revalidatePath(`/o/${code}`);
   redirect(`/o/${code}?joined=1`);
