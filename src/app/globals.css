@@ -102,6 +102,8 @@ body {
   }
 }
 
+/* Component classes live in a layer, so Tailwind utilities (bg-forest, text-cream...) can override them */
+@layer components {
 .card {
   background: white;
   border: 2px solid var(--color-forest);
@@ -192,6 +194,7 @@ body {
   font-size: 0.72rem;
   font-weight: 700;
   padding: 0.1rem 0.6rem;
+}
 }
 
 /* Confetti */
