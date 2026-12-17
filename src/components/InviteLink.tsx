@@ -2,10 +2,17 @@
 
 import { useEffect, useState } from "react";
 
+// The public address of the live site. Invite links always point here, so a link
+// created while testing on this computer (localhost) still works for friends.
+const LIVE_SITE = "https://team09-olive.vercel.app";
+
 export function InviteLink({ path, title }: { path: string; title: string }) {
-  const [url, setUrl] = useState(path);
+  const [url, setUrl] = useState(LIVE_SITE + path);
   const [copied, setCopied] = useState(false);
-  useEffect(() => setUrl(window.location.origin + path), [path]);
+  useEffect(() => {
+    const local = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+    setUrl((local ? LIVE_SITE : window.location.origin) + path);
+  }, [path]);
 
   const text = `בואו נתכנן יחד את "${title}" ב-Triple! ממלאים שאלון קצר כאן: ${url}`;
   return (
