@@ -61,6 +61,7 @@ export async function vote(formData: FormData) {
   const venue = String(formData.get("venue") ?? "");
   const user = await getUser();
   if (!user || !venueById(venue)) redirect(`/o/${code}/match`);
+  const had = await sql`select 1 from votes v join outings o on o.id = v.outing_id where o.code = ${code} and v.user_id = ${user.id}`;
   // Only participants of this outing may vote
   await sql`
     insert into votes (outing_id, user_id, venue_id)
@@ -68,6 +69,24 @@ export async function vote(formData: FormData) {
     join participants p on p.outing_id = o.id and p.user_id = ${user.id}
     where o.code = ${code}
     on conflict (outing_id, user_id) do update set venue_id = excluded.venue_id`;
+  const venueName = venueById(venue)!.name;
+  const others = await sql`
+    select p.user_id from participants p join outings o on o.id = p.outing_id
+    where o.code = ${code} and p.user_id <> ${user.id}`;
+  for (const o of others) await notify(o.user_id, `${user.name} הצביע/ה ל-${venueName} 👍`, `/o/${code}/match`);
+  if (!had.length) {
+    const tally = await sql`
+      select o.title, o.creator_id, u.name as creator_name, o.chosen_venue,
+        (select count(*)::int from participants p where p.outing_id = o.id) as members,
+        (select count(*)::int from votes v where v.outing_id = o.id) as votes
+      from outings o join users u on u.id = o.creator_id where o.code = ${code}`;
+    const t = tally[0];
+    if (t && !t.chosen_venue && t.votes >= t.members) {
+      const everyone = await sql`select user_id from participants p join outings o on o.id = p.outing_id where o.code = ${code}`;
+      for (const p of everyone)
+        await notify(p.user_id, p.user_id === t.creator_id ? `כולם הצביעו ב-"${t.title}"! עכשיו תורך לסגור את היציאה ✅` : `כולם הצביעו ב-"${t.title}". מחכים להחלטה של ${t.creator_name} ⏳`, `/o/${code}/match`);
+    }
+  }
   revalidatePath(`/o/${code}/match`);
 }
 
@@ -76,7 +95,11 @@ export async function chooseVenue(formData: FormData) {
   const venue = String(formData.get("venue") ?? "");
   const user = await getUser();
   if (!user || !venueById(venue)) redirect(`/o/${code}/match`);
-  await sql`update outings set chosen_venue = ${venue} where code = ${code} and creator_id = ${user.id}`;
+  const done = await sql`update outings set chosen_venue = ${venue} where code = ${code} and creator_id = ${user.id} returning id, title`;
+  if (done[0]) {
+    const all = await sql`select user_id from participants where outing_id = ${done[0].id} and user_id <> ${user.id}`;
+    for (const o of all) await notify(o.user_id, `🎉 היציאה "${done[0].title}" נסגרה: ${venueById(venue)!.name}`, `/o/${code}`);
+  }
   revalidatePath(`/o/${code}`);
   revalidatePath(`/o/${code}/match`);
   revalidatePath("/me");

@@ -193,3 +193,28 @@ body {
   font-weight: 700;
   padding: 0.1rem 0.6rem;
 }
+
+/* Confetti */
+@keyframes confetti-fall {
+  0% {
+    top: -5%;
+    opacity: 1;
+  }
+  100% {
+    top: 105%;
+    opacity: 0.9;
+    transform: translateX(40px) rotate(720deg);
+  }
+}
+.confetti-piece {
+  position: absolute;
+  top: -5%;
+  animation-name: confetti-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece {
+    display: none;
+  }
+}

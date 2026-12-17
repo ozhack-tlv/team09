@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Confetti } from "@/components/Confetti";
 import { InviteLink } from "@/components/InviteLink";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { venueById } from "@/lib/demo-data";
 import { getOuting, hebDate } from "@/lib/outings";
 import { getUser } from "@/lib/session";
@@ -28,6 +30,8 @@ async function Lobby({ params, searchParams }: Pick<PageProps<"/o/[code]">, "par
 
   return (
     <div className="flex flex-col gap-6">
+      <LiveRefresh seconds={4} />
+      {outing.chosen_venue && <Confetti code={code} venue={outing.chosen_venue} />}
       {sp.joined && (
         <p className="rise rounded-2xl bg-mist p-4 font-semibold text-forest">✓ התשובות שלך נשמרו. עכשיו נשאר לחכות לשאר החברים, או לפתוח את Smart Match.</p>
       )}

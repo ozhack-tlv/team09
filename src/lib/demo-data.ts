@@ -20,6 +20,8 @@ export type Venue = {
   special: boolean; // a "special experience" that costs more
   access: Record<string, Tri>;
   blurb: string;
+  // Present only for REAL places (found on the web, with a source). Absent = demo data.
+  real?: { address: string; source: string; sourceName: string; checked: string; note: string };
 };
 
 type A = Partial<Record<"wheelchair" | "stepFree" | "elevator" | "toilet" | "transitAccess" | "quiet", Tri>>;
@@ -117,6 +119,24 @@ export const VENUES: Venue[] = [
   v("bs-cinema", "קולנוע הנגב (דמו)", "cinema", "beer-sheva", "מרכז העיר", 40, { hasFood: true, kosher: true, vegetarianOptions: true }, { ...FULL, quiet: null }, "קולנוע עם הנחות לבני נוער."),
   v("bs-park", "פארק הנחל (דמו)", "nature", "beer-sheva", "פארק הנחל", 0, {}, acc({ wheelchair: true, stepFree: true, toilet: true, quiet: true, transitAccess: true }), "אגם, שבילי אופניים ומדשאות."),
 ];
+
+const CHECKED = "17.12.2026";
+
+function r(base: Venue, real: NonNullable<Venue["real"]>): Venue {
+  return { ...base, real };
+}
+
+// REAL places: found on public websites (not Google). Price/hours may have changed: always check at the source.
+// Accessibility is left unknown (null) unless the place itself published it.
+const REAL_VENUES: Venue[] = [
+  r(v("real-rg-bowling", "באולינג רמת גן", "bowling", "ramat-gan", "אצטדיון רמת גן", 39, { hasFood: true }, acc({}), "משחק של 10 תורות לאדם. בסופ״ש 43 ₪, והמשחק השלישי בכל ביקור 10 ₪."), { address: "דרך אבא הלל 301, רמת גן", source: "https://www.rgbowling.com/prices", sourceName: "אתר באולינג רמת גן", checked: CHECKED, note: "מחיר ימי חול (א׳-ה׳)" }),
+  r(v("real-ta-alice", "חדר בריחה: אליס בארץ הפלאות", "escape", "tel-aviv", "בית הלל 7", 150, {}, acc({}), "חדר בריחה ל-2 עד 7 משתתפים. המחיר יורד ככל שהקבוצה גדולה יותר.", true), { address: "בית הלל 7, תל אביב", source: "https://www.escaperoom.co.il/tel-aviv-alice", sourceName: "אסקייפ רום ישראל", checked: CHECKED, note: "טווח מחירים 130-180 ₪ לאדם, תלוי בגודל הקבוצה. לבדוק גיל מינימלי" }),
+  r(v("real-ta-vking", "קיר טיפוס Vking", "sport", "tel-aviv", "השלושה 3", 65, {}, acc({}), "קיר טיפוס בתל אביב. כניסה יומית.", true), { address: "השלושה 3, קומה 1, תל אביב", source: "https://vking.co.il/", sourceName: "אתר Vking", checked: CHECKED, note: "המחיר באתר ישן, כנראה השתנה. לוודא בטלפון" }),
+  r(v("real-ta-cinematheque", "סינמטק תל אביב", "cinema", "tel-aviv", "הארבעה 5", 40, { hasFood: false }, acc({ toilet: true }), "בית קולנוע לסרטי אמנות. הצהרת הנגישות שלו מציינת שירותים נגישים ועמדות שירות נגישות."), { address: "הארבעה 5, תל אביב", source: "https://www.cinema.co.il/%D7%A0%D7%92%D7%99%D7%A9%D7%95%D7%AA/", sourceName: "הצהרת הנגישות של הסינמטק", checked: CHECKED, note: "מקורות שונים נותנים מחיר בין 20 ל-42 ₪. מעלית ומסלולי גישה לא פורטו" }),
+  r(v("real-hf-museum", "חדר בריחה: המוזיאון הנטוש", "escape", "haifa", "חיפה", 160, {}, acc({}), "חדר בריחה מפחיד, מתאים מגיל 14.", true), { address: "חיפה (הכתובת המדויקת באתר)", source: "https://www.escaperoom.co.il/haifa-abandoned-museum", sourceName: "אסקייפ רום ישראל", checked: CHECKED, note: "160 ₪ לאדם בזוג, פחות בקבוצה גדולה" }),
+  r(v("real-hf-questline", "Questline: חדרי בריחה בחיפה", "escape", "haifa", "חיפה", 125, {}, acc({}), "מתחם חדרי בריחה. מחיר לאדם בקבוצה של חמישה.", true), { address: "חיפה (הכתובת המדויקת באתר)", source: "https://questlineisrael.co.il/", sourceName: "אתר Questline", checked: CHECKED, note: "165 ₪ לאדם בזוג ועד 115 ₪ בקבוצה של שישה ומעלה" }),
+];
+VENUES.push(...REAL_VENUES);
 
 export const venueById = (id: string | null | undefined) => VENUES.find((x) => x.id === id);
 

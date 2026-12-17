@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { chooseVenue, vote } from "@/app/actions/inner";
+import { Confetti } from "@/components/Confetti";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { VenueArt } from "@/components/VenueArt";
 import { sql } from "@/lib/db";
 import { smartMatch, type Result } from "@/lib/match";
@@ -47,6 +49,8 @@ async function Match({ params }: Pick<PageProps<"/o/[code]/match">, "params">) {
 
   return (
     <div className="flex flex-col gap-8">
+      <LiveRefresh />
+      {outing.chosen_venue && <Confetti code={code} venue={outing.chosen_venue} />}
       <header className="rise flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href={`/o/${code}`} className="text-sm text-soft hover:underline">
@@ -93,6 +97,27 @@ async function Match({ params }: Pick<PageProps<"/o/[code]/match">, "params">) {
           />
         ))}
       </section>
+      {out.realResults.length > 0 && (
+        <section>
+          <h2 className="font-round text-2xl text-forest">📍 מקומות אמיתיים שמתאימים לקבוצה</h2>
+          <p className="mb-4 mt-1 text-sm text-soft">נאספו מאתרי העסקים עצמם, עם קישור למקור ולגוגל מפות. נגישות שלא פורסמה מסומנת &quot;לא ידוע&quot;.</p>
+          <div className="grid gap-6 lg:grid-cols-3">
+            {out.realResults.map((r, i) => (
+                <ResultCard
+                  key={r.venue.id}
+                  r={r}
+                  rank={i + 1}
+                  code={code}
+                  voters={votes.filter((v) => v.venue_id === r.venue.id).map((v) => v.name as string)}
+                  myVote={myVote === r.venue.id}
+                  canVote={isMember}
+                  canChoose={isCreator}
+                  chosen={outing.chosen_venue === r.venue.id}
+                />
+            ))}
+          </div>
+        </section>
+      )}
       {!isMember && <p className="text-center text-sm text-soft">רק משתתפי היציאה יכולים להצביע. <Link className="font-semibold text-forest underline" href={`/o/${code}/join`}>להצטרפות</Link></p>}
 
       {/* Meeting point fairness */}
@@ -189,6 +214,23 @@ async function Match({ params }: Pick<PageProps<"/o/[code]/match">, "params">) {
   );
 }
 
+function RealInfo({ v }: { v: Result["venue"] }) {
+  if (!v.real) return <p className="mt-2"><span className="demo-badge">מקום לדוגמה (לא אמיתי)</span></p>;
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${v.name} ${v.real.address}`)}`;
+  return (
+    <div className="mt-2 rounded-2xl bg-mist p-3 text-xs">
+      <p className="font-bold text-forest">✓ מקום אמיתי</p>
+      <p>📍 {v.real.address}</p>
+      <p className="text-soft">{v.real.note}</p>
+      <p className="mt-1 flex flex-wrap gap-3 font-semibold">
+        <a className="text-forest underline" href={v.real.source} target="_blank" rel="noreferrer">מקור: {v.real.sourceName}</a>
+        <a className="text-forest underline" href={maps} target="_blank" rel="noreferrer">פתיחה בגוגל מפות</a>
+      </p>
+      <p className="mt-1 text-soft">נבדק ב-{v.real.checked}. מחירים ושעות עלולים להשתנות, כדאי לוודא לפני שמגיעים.</p>
+    </div>
+  );
+}
+
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="card p-4">
@@ -217,6 +259,7 @@ function ResultCard(props: { r: Result; rank: number; code: string; voters: stri
             {interestById(v.category).label} · {v.area}, {cityLabel(v.city)} · {v.price ? `~${v.price} ₪ לאדם` : "חינם"}
           </p>
           <p className="mt-1 text-sm">{v.blurb}</p>
+          <RealInfo v={v} />
         </div>
 
         {/* Score breakdown */}
