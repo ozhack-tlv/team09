@@ -36,7 +36,7 @@ async function Profile({ searchParams }: { searchParams: PageProps<"/profile">["
           </p>
         </div>
         <form action={logout}>
-          <button className="btn btn-ghost !py-1.5 text-sm">התנתקות</button>
+          <button className="btn btn-ghost !py-1.5 text-sm">{user.is_demo ? "חזרה לחשבון שלי" : "התנתקות"}</button>
         </form>
       </header>
       <p className="text-sm text-soft">🔒 ההעדפות שלך פרטיות. משתמשים אחרים לא רואים אותן, רק את התוצאה של ההתאמה.</p>
