@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { VenueArt } from "@/components/VenueArt";
 
-const SCENE_MS = 6500;
+const SCENE_MS = 5000;
 const W = 1280;
 const H = 720;
 
@@ -415,10 +415,11 @@ function speakScene(text: string, onDone: () => void): () => void {
     if (v) u.voice = v;
     const excited = part.endsWith("!");
     const asking = part.endsWith("?");
-    u.rate = excited ? 1.08 : asking ? 1.0 : 1.02;
-    u.pitch = excited ? 1.25 : asking ? 1.2 : 1.08;
+    // Natural conversational speed (about 170 words per minute) and a gentle, almost flat pitch.
+    u.rate = excited ? 1.2 : asking ? 1.12 : 1.15;
+    u.pitch = excited ? 1.08 : 1.0;
     u.volume = 1;
-    const go = () => setTimeout(next, excited ? 260 : 380);
+    const go = () => setTimeout(next, excited ? 90 : 160);
     u.onend = go;
     u.onerror = go;
     synth.speak(u);
