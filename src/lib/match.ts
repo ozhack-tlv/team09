@@ -47,6 +47,12 @@ const people = (n: number) => (n === 1 ? "משתתף/ת אחד/ת" : `${n} מש�
 function hardCheck(venue: Venue, members: Member[]): string[] {
   const reasons: string[] = [];
 
+  // Only offer kinds of outings that someone in the group actually chose.
+  const wanted = FOODISH.includes(venue.category)
+    ? members.some((m) => m.prefs.interests.some((i) => FOODISH.includes(i)))
+    : members.some((m) => m.prefs.interests.includes(venue.category));
+  if (!wanted) reasons.push(`אף אחד בקבוצה לא בחר ב${interestById(venue.category).label}`);
+
   const overBudget = members.filter((m) => venue.price > m.prefs.budgetMax);
   if (overBudget.length) {
     const lowest = Math.min(...members.map((m) => m.prefs.budgetMax));
