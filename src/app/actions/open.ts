@@ -1,5 +1,6 @@
 "use server";
 
+import { ageRuleOk, validBirth } from "@/lib/age";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sql } from "@/lib/db";
@@ -48,10 +49,19 @@ export async function requestJoin(formData: FormData) {
   if (!user) redirect(`/register?next=/open/${id}`);
   const message = str(formData, "message", 200);
   const guardian = formData.get("guardian") === "on";
-  const rows = await sql`select creator_id, title, age_min, age_max from open_outings where id = ${id} and status = 'open'`;
+  const rows = await sql`
+    select o.creator_id, o.title, o.age_min, o.age_max, c.age as creator_age, c.birth_month as creator_birth
+    from open_outings o join users c on c.id = o.creator_id where o.id = ${id} and o.status = 'open'`;
   const o = rows[0];
   if (!o || o.creator_id === user.id) redirect(`/open/${id}`);
   if (user.age < o.age_min || user.age > o.age_max) redirect(`/open/${id}?error=age`);
+  // Simulated ID check: nothing is uploaded or stored, we only keep a "verified (demo)" flag and the birth month.
+  const me = (await sql`select birth_month, id_verified from users where id = ${user.id}`)[0];
+  const birth = me?.birth_month ?? String(formData.get("birth") ?? "");
+  if (!validBirth(birth)) redirect(`/open/${id}?error=birth`);
+  if (!me?.id_verified && formData.get("idDemo") !== "on") redirect(`/open/${id}?error=id`);
+  if (!ageRuleOk(o.creator_age, o.creator_birth, birth)) redirect(`/open/${id}?error=agerule`);
+  await sql`update users set birth_month = ${birth}, id_verified = true where id = ${user.id}`;
   if (user.age < 18 && !guardian) redirect(`/open/${id}?error=guardian`);
   const blocked = await sql`select 1 from blocks where blocker_id = ${o.creator_id} and blocked_id = ${user.id}`;
   if (blocked.length) redirect(`/open/${id}?error=blocked`);

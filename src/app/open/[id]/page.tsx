@@ -14,6 +14,9 @@ const ERRORS: Record<string, string> = {
   age: "היציאה הזאת מיועדת לטווח גילאים אחר.",
   guardian: "מתחת לגיל 18 צריך לאשר שהורה או אחראי יודעים ומסכימים.",
   full: "אין יותר מקומות פנויים. אי אפשר לאשר עוד בקשות.",
+  birth: "צריך למלא חודש ושנת לידה תקינים.",
+  id: "צריך לעבור את שלב אימות הזהות (הדמיה).",
+  agerule: "אפשר להצטרף רק אם את/ה באותו גיל כמו מי שפתח/ה את היציאה, או עד חצי שנה מבוגר/ת ממנו/ה.",
   blocked: "לא ניתן לבקש להצטרף ליציאה הזאת.",
 };
 
@@ -43,6 +46,7 @@ async function Details({ params, searchParams }: Pick<PageProps<"/open/[id]">, "
   const mine = requests.find((r) => r.user_id === user?.id);
   const approved = requests.filter((r) => r.status === "approved");
   const left = o.capacity - o.approved;
+  const me = user ? (await sql`select birth_month, id_verified from users where id = ${user.id}`)[0] : null;
   const fit = user && !isCreator ? fitFor(o, user) : null;
   const err = typeof sp.error === "string" ? ERRORS[sp.error] : null;
   const back = `/open/${o.id}`;
@@ -199,6 +203,32 @@ async function Details({ params, searchParams }: Pick<PageProps<"/open/[id]">, "
                   כמה מילים על עצמך (לא חובה, בלי פרטי קשר)
                   <textarea name="message" maxLength={200} rows={2} className="field" />
                 </label>
+                <div className="flex flex-col gap-2 rounded-2xl bg-cream p-3 text-sm">
+                  <b className="text-forest">
+                    🪪 אימות גיל <span className="demo-badge">הדמיה</span>
+                  </b>
+                  <p className="text-xs text-soft">
+                    ביציאה פתוחה מצטרפים רק בני אותו גיל כמו מי שפתח/ה, עד חצי שנה מבוגרים יותר. במערכת הדמו לא נשמר שום מסמך: רק חודש ושנת לידה וסימון &quot;אומת (הדמיה)&quot;.
+                  </p>
+                  {me?.id_verified && me?.birth_month ? (
+                    <p className="text-forest">✓ אומתת כבר (הדמיה), חודש לידה {me.birth_month}</p>
+                  ) : (
+                    <>
+                      <label className="flex flex-col gap-1 font-semibold">
+                        חודש ושנת לידה
+                        <input type="month" name="birth" required className="field" defaultValue={me?.birth_month ?? ""} />
+                      </label>
+                      <label className="flex flex-col gap-1 font-semibold">
+                        תעודה מזהה (לא נשלחת ולא נשמרת)
+                        <input type="file" accept="image/*" required className="field" />
+                      </label>
+                      <label className="flex items-start gap-2">
+                        <input type="checkbox" name="idDemo" required className="mt-1 h-4 w-4 accent-clay" />
+                        <span>אני מאשר/ת שהתעודה שלי תקפה ושהגיל שמילאתי נכון.</span>
+                      </label>
+                    </>
+                  )}
+                </div>
                 {user.age < 18 && (
                   <label className="flex items-start gap-2 rounded-2xl bg-blush/50 p-3 text-sm">
                     <input type="checkbox" name="guardian" required className="mt-1 h-4 w-4 accent-clay" />
