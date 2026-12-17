@@ -56,6 +56,38 @@ export async function joinOuting(formData: FormData) {
   redirect(`/o/${code}?joined=1`);
 }
 
+// When everyone has voted: a majority (more than half) closes the outing automatically.
+// No majority (tie, or everyone chose differently): the first time, vote again ONLY between
+// the venues that got votes. If it is still undecided, the person who opened the outing decides.
+async function resolveVotes(code: string) {
+  const rows = await sql`
+    select o.id, o.title, o.creator_id, u.name as creator_name, o.chosen_venue, o.vote_round,
+      (select count(*)::int from participants p where p.outing_id = o.id) as members,
+      (select count(*)::int from votes v where v.outing_id = o.id) as votes
+    from outings o join users u on u.id = o.creator_id where o.code = ${code}`;
+  const t = rows[0];
+  if (!t || t.chosen_venue || t.votes < t.members) return;
+  const everyone = await sql`select user_id from participants where outing_id = ${t.id}`;
+  const counts = await sql`select venue_id, count(*)::int as n from votes where outing_id = ${t.id} group by venue_id order by n desc`;
+  const top = counts[0];
+
+  if (top.n * 2 > t.members) {
+    await sql`update outings set chosen_venue = ${top.venue_id} where id = ${t.id}`;
+    const name = venueById(top.venue_id)?.name ?? "";
+    for (const p of everyone) await notify(p.user_id, `🎉 רוב הקבוצה בחרה ב-${name}! היציאה "${t.title}" נסגרה`, `/o/${code}`);
+    revalidatePath(`/o/${code}`);
+    revalidatePath("/me");
+  } else if (t.vote_round === 0) {
+    const ids = counts.map((c) => c.venue_id as string);
+    await sql`update outings set vote_round = 1, runoff = ${ids} where id = ${t.id}`;
+    await sql`delete from votes where outing_id = ${t.id}`;
+    for (const p of everyone) await notify(p.user_id, `אין רוב ב-"${t.title}". מצביעים שוב, רק על האפשרויות שקיבלו קולות 🔁`, `/o/${code}/match`);
+  } else {
+    for (const p of everyone)
+      await notify(p.user_id, p.user_id === t.creator_id ? `עדיין תיקו ב-"${t.title}". ההחלטה בידייך, בחרי ופני את היציאה ✅` : `עדיין תיקו ב-"${t.title}". מחכים להחלטה של ${t.creator_name} ⏳`, `/o/${code}/match`);
+  }
+}
+
 export async function vote(formData: FormData) {
   const code = String(formData.get("code") ?? "");
   const venue = String(formData.get("venue") ?? "");
@@ -74,19 +106,8 @@ export async function vote(formData: FormData) {
     select p.user_id from participants p join outings o on o.id = p.outing_id
     where o.code = ${code} and p.user_id <> ${user.id}`;
   for (const o of others) await notify(o.user_id, `${user.name} הצביע/ה ל-${venueName} 👍`, `/o/${code}/match`);
-  if (!had.length) {
-    const tally = await sql`
-      select o.title, o.creator_id, u.name as creator_name, o.chosen_venue,
-        (select count(*)::int from participants p where p.outing_id = o.id) as members,
-        (select count(*)::int from votes v where v.outing_id = o.id) as votes
-      from outings o join users u on u.id = o.creator_id where o.code = ${code}`;
-    const t = tally[0];
-    if (t && !t.chosen_venue && t.votes >= t.members) {
-      const everyone = await sql`select user_id from participants p join outings o on o.id = p.outing_id where o.code = ${code}`;
-      for (const p of everyone)
-        await notify(p.user_id, p.user_id === t.creator_id ? `כולם הצביעו ב-"${t.title}"! עכשיו תורך לסגור את היציאה ✅` : `כולם הצביעו ב-"${t.title}". מחכים להחלטה של ${t.creator_name} ⏳`, `/o/${code}/match`);
-    }
-  }
+  void had;
+  await resolveVotes(code);
   revalidatePath(`/o/${code}/match`);
 }
 

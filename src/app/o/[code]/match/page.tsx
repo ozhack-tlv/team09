@@ -45,6 +45,8 @@ async function Match({ params }: Pick<PageProps<"/o/[code]/match">, "params">) {
   const myVote = votes.find((v) => v.user_id === user?.id)?.venue_id as string | undefined;
   const isMember = !!user && members.some((m) => m.userId === user.id);
   const isCreator = user?.id === outing.creator_id;
+  const runoff = outing.runoff.length > 0 && !outing.chosen_venue;
+  const shown = runoff ? out.all.filter((r) => outing.runoff.includes(r.venue.id)) : out.results;
   const multiCity = new Set(members.map((m) => m.prefs.city)).size > 1;
 
   return (
@@ -61,7 +63,7 @@ async function Match({ params }: Pick<PageProps<"/o/[code]/match">, "params">) {
             {outing.title} · {hebDate(outing.date)} · {members.length} משתתפים: {members.map((m) => m.name).join(", ")}
           </p>
         </div>
-        <span className="demo-badge !text-sm">מקומות, מחירים, נגישות וזמני נסיעה: נתוני הדגמה</span>
+        <span className="demo-badge !text-sm">מקומות אמיתיים עם מקור · זמני נסיעה הם הערכה</span>
       </header>
 
       {/* Summary strip */}
@@ -81,9 +83,16 @@ async function Match({ params }: Pick<PageProps<"/o/[code]/match">, "params">) {
         </p>
       ))}
 
+      {runoff && (
+        <p className="rise rounded-2xl bg-blush p-4 font-semibold">
+          🔁 לא היה רוב, אז מצביעים שוב, רק בין האפשרויות שקיבלו קולות. אם עדיין יהיה תיקו, ההחלטה אצל {outing.creator_name}.
+        </p>
+      )}
+      {!outing.chosen_venue && !runoff && <p className="rounded-2xl bg-mist p-3 text-sm text-forest">🗳️ כשכולם יצביעו, אפשרות שתקבל רוב (יותר ממחצית הקבוצה) נסגרת אוטומטית.</p>}
+
       {/* Top results */}
       <section className="grid gap-6 lg:grid-cols-3">
-        {out.results.map((r, i) => (
+        {shown.map((r, i) => (
           <ResultCard
             key={r.venue.id}
             r={r}
@@ -97,27 +106,6 @@ async function Match({ params }: Pick<PageProps<"/o/[code]/match">, "params">) {
           />
         ))}
       </section>
-      {out.realResults.length > 0 && (
-        <section>
-          <h2 className="font-round text-2xl text-forest">📍 מקומות אמיתיים שמתאימים לקבוצה</h2>
-          <p className="mb-4 mt-1 text-sm text-soft">נאספו מאתרי העסקים עצמם, עם קישור למקור ולגוגל מפות. נגישות שלא פורסמה מסומנת &quot;לא ידוע&quot;.</p>
-          <div className="grid gap-6 lg:grid-cols-3">
-            {out.realResults.map((r, i) => (
-                <ResultCard
-                  key={r.venue.id}
-                  r={r}
-                  rank={i + 1}
-                  code={code}
-                  voters={votes.filter((v) => v.venue_id === r.venue.id).map((v) => v.name as string)}
-                  myVote={myVote === r.venue.id}
-                  canVote={isMember}
-                  canChoose={isCreator}
-                  chosen={outing.chosen_venue === r.venue.id}
-                />
-            ))}
-          </div>
-        </section>
-      )}
       {!isMember && <p className="text-center text-sm text-soft">רק משתתפי היציאה יכולים להצביע. <Link className="font-semibold text-forest underline" href={`/o/${code}/join`}>להצטרפות</Link></p>}
 
       {/* Meeting point fairness */}

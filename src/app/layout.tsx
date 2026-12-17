@@ -21,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <span className="font-round text-forest">Triple</span> · נבנה באהבה על ידי ניצן, דנה ומעין · OZ HACK 2026
           </p>
           <p className="mt-1 text-xs">
-            מקומות, מחירים, זמני נסיעה ומידע על נגישות באתר הם <b>נתוני הדגמה</b> ולא מידע מאומת.
+            המקומות נאספו מאתרי העסקים (המקור מופיע בכל כרטיס). מחירים ושעות עלולים להשתנות, ו<b>זמני הנסיעה הם הערכה</b>.
           </p>
         </footer>
       </body>

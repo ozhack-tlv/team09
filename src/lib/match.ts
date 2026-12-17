@@ -33,7 +33,7 @@ export type MatchOutput = {
   time: TimeAnalysis;
   notes: string[];
   passed: number;
-  realResults: Result[];
+  all: Result[];
 };
 
 const FOODISH = ["food", "fastfood", "cafe"];
@@ -228,11 +228,12 @@ function meetingCities(members: Member[]): CityOption[] {
 
 export function smartMatch(members: Member[], outing: { window_from: string; window_to: string; duration_min: number }): MatchOutput {
   const notes: string[] = [];
-  if (!members.length) return { results: [], rejected: [], cities: [], time: null, notes, passed: 0, realResults: [] };
+  if (!members.length) return { results: [], rejected: [], cities: [], time: null, notes, passed: 0, all: [] };
 
   const results: Result[] = [];
   const rejected: Rejected[] = [];
-  for (const venue of VENUES) {
+  // Only REAL places (found on business websites, each with a source) are offered.
+  for (const venue of VENUES.filter((x) => x.real)) {
     const reasons = hardCheck(venue, members);
     if (reasons.length) rejected.push({ venue, reasons });
     else results.push(score(venue, members));
@@ -242,5 +243,5 @@ export function smartMatch(members: Member[], outing: { window_from: string; win
   if (time?.missing.length) notes.push(`אין שעה שמתאימה לכולם. בשעה ${time.start} יכולים ${time.fits.length} מתוך ${members.length}.`);
   if (results.length < 3) notes.push(`רק ${results.length} מקומות עומדים בכל התנאים ההכרחיים של הקבוצה. אפשר לבקש ממשתתפים לשקול להגמיש תנאי שאינו הכרחי.`);
 
-  return { results: results.slice(0, 3), rejected, cities: meetingCities(members).slice(0, 4), time, notes, passed: results.length, realResults: results.filter((x) => x.venue.real).slice(0, 3) };
+  return { results: results.slice(0, 3), rejected, cities: meetingCities(members).slice(0, 4), time, notes, passed: results.length, all: results };
 }

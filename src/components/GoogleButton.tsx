@@ -18,6 +18,10 @@ export function GoogleButton({ next }: { next: string }) {
           try {
             const res = await authClient.signIn.social({ provider: "google", callbackURL: `/welcome?next=${encodeURIComponent(next)}` });
             if (res?.error) throw new Error(res.error.message);
+            // The server answers with the Google address; go there explicitly.
+            const url = (res as { data?: { url?: string } } | undefined)?.data?.url;
+            if (!url) throw new Error("no redirect url");
+            window.location.href = url;
           } catch {
             setError("ההתחברות עם Google לא הצליחה כרגע. אפשר להירשם עם אימייל וסיסמה.");
             setBusy(false);
