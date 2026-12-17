@@ -263,18 +263,57 @@ const SCENES: (() => ReactNode)[] = [
   ),
 ];
 
-// The narrator reads EVERYTHING that is shown on screen, in the order it appears.
+// A lively storyteller: she says everything that is on screen, but like a friend telling a story.
 // (English words are written the way they sound in Hebrew so the voice pronounces them well.)
 const NARRATION = [
-  "יום שישי. עשר בלילה. אז מה עושים? לא יודעת, מה איתכם? לא משנה לי. רק לא יקר, ושיהיה כשר, ונגיש. ושלא רחוק! ושלא מלא! אחרי שלוש שעות גלילה, כולם נרדמו.",
-  "הרעיון: טריפל. פחות גלילה, יותר יוצאים. אתר שמתכנן את היציאה המושלמת בשבילכם: לפי מה שכולם רוצים, עם ציון שקוף, בלי ויכוחים.",
-  "שתי דרכים לצאת. אינר סירקל: מתכננים עם החברים שלכם. אופן סירקל: מצטרפים ליציאות פתוחות של אחרים.",
-  "סמארט מאץ': כל אחד עונה, האתר מחשב. אוכל, תקציב, נגישות, כשר, זמן הגעה. המסעדה המנצחת: תשעים ושתיים מתוך מאה. תחומי עניין, הוגנות בנסיעה, תקציב. והכי חשוב: רואים למה, שום קסם שחור.",
-  "מצביעים, ואם יש רוב, זה סגור! אין רוב? מצביעים שוב, רק על מה שנבחר. בלי דרמה.",
-  "וגם מונית משותפת הלוך וחזור. בערך שבעים שקלים לאדם, ארבעה מקומות, בערך חמישים דקות הלוך וחזור. הדמיה: אומדן מחיר, נהג לדוגמה.",
-  "אופן סירקל: יציאה פתוחה, בטוחה. בקשת הצטרפות. היוצר מאשר. אימות גיל, הדמיה: אותו גיל, עד חצי שנה יותר. רק במקום ציבורי. דיווח וחסימה. בלי צאט פרטי עם זרים.",
-  "תבחרו בנו! צוות טריפל, מקום ראשון! תבחרו בניצן, דנה ומעיין, המנצחות! או בקיצור: צוות טריפל!",
+  "היי! בואו נדבר רגע על יום שישי בלילה. עשר בערב, הקבוצה בצ'אט, ומישהי שואלת: אז... מה עושים? לא יודעת, מה איתכם? לא משנה לי. ואז מגיעות הדרישות: רק לא יקר! ושיהיה כשר! ונגיש! ושלא רחוק! ושלא מלא! וככה, אחרי שלוש שעות של גלילה, כולם פשוט נרדמו. נשמע מוכר, נכון?",
+  "אז הנה הרעיון, תתכוננו: טריפל! הסלוגן שלנו: פחות גלילה, יותר יוצאים. זה אתר שמתכנן את היציאה המושלמת בשבילכם: לפי מה שכולם רוצים, עם ציון שקוף, ובלי ויכוחים. כן, גם בלי ויכוחים!",
+  "יש לנו שתי דרכים לצאת. הראשונה, אינר סירקל: מתכננים עם החברים שלכם. והשנייה, אופן סירקל: מצטרפים ליציאות פתוחות של אחרים.",
+  "ואיך זה עובד? כל אחד עונה על שאלון קצר: אוכל, תקציב, נגישות, כשר, וכמה זמן להגיע. ואז סמארט מאץ' עושה את כל העבודה בשבילכם! הוא נותן ציון לכל מקום. הנה המסעדה המנצחת, תשעים ושתיים מתוך מאה! ורואים בדיוק ממה הציון מורכב: תחומי עניין, הוגנות בנסיעה, ותקציב. והכי חשוב: רואים למה. שום קסם שחור!",
+  "ועכשיו מצביעים! ואם יש רוב, זה סגור, וחוגגים עם קונפטי! אין רוב? לא נורא, מצביעים שוב, רק על מה שנבחר. בלי דרמה!",
+  "ורגע, איך מגיעים? מונית משותפת, הלוך וחזור! בערך שבעים שקלים לאדם, ארבעה מקומות, ובערך חמישים דקות הלוך וחזור. ודרך אגב, זו הדמיה: המחיר הוא אומדן, והנהג הוא נהג לדוגמה.",
+  "ואם יוצאים עם אנשים חדשים, אנחנו דואגים לבטיחות! אופן סירקל: יציאה פתוחה, בטוחה. מבקשים להצטרף, והיוצר מאשר. יש אימות גיל, הדמיה כמובן: אותו גיל, עד חצי שנה יותר. נפגשים רק במקום ציבורי. אפשר לדווח ולחסום. ואין צאט פרטי עם זרים.",
+  "ואלה אנחנו! דנה, ניצן ומעיין! אז תבחרו בנו! צוות טריפל, מקום ראשון! או ליתר דיוק: תבחרו בניצן, דנה ומעיין, המנצחות! או בקיצור: צוות טריפל!",
 ];
+
+// Pick the most natural Hebrew voice available (online/natural voices first, female names preferred).
+function pickVoice(): SpeechSynthesisVoice | undefined {
+  const he = window.speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith("he"));
+  const rank = (v: SpeechSynthesisVoice) =>
+    (/online|natural|neural/i.test(v.name) ? 4 : 0) + (/hila|hadas|female|carmit|גילה|הילה/i.test(v.name) ? 2 : 0) + (/google/i.test(v.name) ? 1 : 0);
+  return he.sort((x, y) => rank(y) - rank(x))[0];
+}
+
+// Speak a scene sentence by sentence with a different tone for questions and exclamations.
+function speakScene(text: string, onDone: () => void): () => void {
+  const synth = window.speechSynthesis;
+  const parts = text.match(/[^.!?:]+[.!?:]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [text];
+  let i = 0;
+  let stopped = false;
+  const next = () => {
+    if (stopped) return;
+    if (i >= parts.length) return onDone();
+    const part = parts[i++];
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = "he-IL";
+    const v = pickVoice();
+    if (v) u.voice = v;
+    const excited = part.endsWith("!");
+    const asking = part.endsWith("?");
+    u.rate = excited ? 1.08 : asking ? 1.0 : 1.02;
+    u.pitch = excited ? 1.25 : asking ? 1.2 : 1.08;
+    u.volume = 1;
+    const go = () => setTimeout(next, excited ? 260 : 380);
+    u.onend = go;
+    u.onerror = go;
+    synth.speak(u);
+  };
+  next();
+  return () => {
+    stopped = true;
+    synth.cancel();
+  };
+}
 
 export function TripleVideo() {
   const [scene, setScene] = useState(0);
@@ -290,23 +329,16 @@ export function TripleVideo() {
     setReady({ t: false, s: !voice });
     const timer = setTimeout(() => setReady((r) => ({ ...r, t: true })), SCENE_MS);
     const failsafe = setTimeout(() => setReady({ t: true, s: true }), 30000);
+    let stop = () => {};
     if (voice) {
-      const synth = window.speechSynthesis;
-      synth.cancel();
-      const u = new SpeechSynthesisUtterance(NARRATION[scene]);
-      u.lang = "he-IL";
-      u.rate = 0.95;
-      const he = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("he"));
-      if (he) u.voice = he;
-      u.onend = () => setReady((r) => ({ ...r, s: true }));
-      u.onerror = () => setReady((r) => ({ ...r, s: true }));
-      synth.speak(u);
-      if (!playingRef.current) synth.pause();
+      window.speechSynthesis.cancel();
+      stop = speakScene(NARRATION[scene], () => setReady((r) => ({ ...r, s: true })));
+      if (!playingRef.current) window.speechSynthesis.pause();
     }
     return () => {
       clearTimeout(timer);
       clearTimeout(failsafe);
-      if (voice) window.speechSynthesis.cancel();
+      stop();
     };
   }, [scene, sound]);
 
