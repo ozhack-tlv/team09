@@ -5,6 +5,7 @@ import { joinOuting } from "@/app/actions/inner";
 import { PrefsForm } from "@/components/PrefsForm";
 import { getOuting, hebDate } from "@/lib/outings";
 import { requireUser } from "@/lib/session";
+import { defaultPrefs } from "@/lib/types";
 
 export default function JoinPage({ params, searchParams }: PageProps<"/o/[code]/join">) {
   return (
@@ -23,7 +24,8 @@ async function Join({ params, searchParams }: Pick<PageProps<"/o/[code]/join">, 
   const data = await getOuting(code);
   if (!data) notFound();
   const mine = data.members.find((m) => m.userId === user.id);
-  const initial = mine?.prefs ?? user.prefs;
+  // Answers start fresh for every outing: the saved profile is intentionally ignored here.
+  const initial = mine?.prefs ?? defaultPrefs(user.city);
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,13 +42,11 @@ async function Join({ params, searchParams }: Pick<PageProps<"/o/[code]/join">, 
         <p className="mt-1 text-soft">
           📅 {hebDate(data.outing.date)} · בין {data.outing.window_from} ל-{data.outing.window_to}
         </p>
-        {user.hasPrefs && !mine && <p className="mt-3 text-sm text-forest">✓ מילאנו בשבילך מראש לפי הפרופיל. אפשר לשנות לפני השליחה.</p>}
       </header>
       <PrefsForm
         initial={initial}
         action={joinOuting}
         submitLabel={mine ? "עדכון התשובות ✓" : "שליחת התשובות ✓"}
-        saveToProfileOption
         hidden={{ code }}
       />
     </div>

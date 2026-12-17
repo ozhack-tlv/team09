@@ -243,5 +243,5 @@ export function smartMatch(members: Member[], outing: { window_from: string; win
   if (time?.missing.length) notes.push(`אין שעה שמתאימה לכולם. בשעה ${time.start} יכולים ${time.fits.length} מתוך ${members.length}.`);
   if (results.length < 3) notes.push(`רק ${results.length} מקומות עומדים בכל התנאים ההכרחיים של הקבוצה. אפשר לבקש ממשתתפים לשקול להגמיש תנאי שאינו הכרחי.`);
 
-  return { results: results.slice(0, 3), rejected, cities: meetingCities(members).slice(0, 4), time, notes, passed: results.length, all: results };
+  return { results, rejected, cities: meetingCities(members).slice(0, 4), time, notes, passed: results.length, all: results };
 }

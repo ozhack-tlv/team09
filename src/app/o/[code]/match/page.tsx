@@ -92,7 +92,7 @@ async function Match({ params }: Pick<PageProps<"/o/[code]/match">, "params">) {
 
       {/* Top results */}
       <section className="grid gap-6 lg:grid-cols-3">
-        {shown.map((r, i) => (
+        {shown.slice(0, 3).map((r, i) => (
           <ResultCard
             key={r.venue.id}
             r={r}
@@ -106,6 +106,27 @@ async function Match({ params }: Pick<PageProps<"/o/[code]/match">, "params">) {
           />
         ))}
       </section>
+      {shown.length > 3 && (
+        <section>
+          <h2 className="font-round text-2xl text-forest">עוד {shown.length - 3} אפשרויות שמתאימות לכולם</h2>
+          <p className="mb-4 mt-1 text-sm text-soft">כל המקומות האלה עברו את התנאים ההכרחיים של כל המשתתפים, מדורגים לפי הציון.</p>
+          <div className="grid gap-6 lg:grid-cols-3">
+            {shown.slice(3).map((r, i) => (
+            <ResultCard
+              key={r.venue.id}
+              r={r}
+              rank={i + 1 + 3}
+              code={code}
+              voters={votes.filter((v) => v.venue_id === r.venue.id).map((v) => v.name as string)}
+              myVote={myVote === r.venue.id}
+              canVote={isMember}
+              canChoose={isCreator}
+              chosen={outing.chosen_venue === r.venue.id}
+            />
+            ))}
+          </div>
+        </section>
+      )}
       {!isMember && <p className="text-center text-sm text-soft">רק משתתפי היציאה יכולים להצביע. <Link className="font-semibold text-forest underline" href={`/o/${code}/join`}>להצטרפות</Link></p>}
 
       {/* Meeting point fairness */}
