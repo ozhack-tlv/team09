@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Confetti } from "@/components/Confetti";
+import { TaxiCard } from "@/components/TaxiCard";
 import { InviteLink } from "@/components/InviteLink";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { venueById } from "@/lib/demo-data";
@@ -77,6 +78,10 @@ async function Lobby({ params, searchParams }: Pick<PageProps<"/o/[code]">, "par
           <InviteLink path={`/o/${code}/join`} title={outing.title} />
         </section>
       </div>
+
+      {outing.chosen_venue && (
+        <TaxiCard code={code} outing={{ ...outing, chosen_venue: outing.chosen_venue }} members={members} userId={user?.id ?? null} error={typeof sp.taxi === "string" ? sp.taxi : undefined} />
+      )}
 
       <div className="rise rise-4 flex flex-wrap gap-3">
         <Link href={`/o/${code}/join`} className="btn btn-ghost">
