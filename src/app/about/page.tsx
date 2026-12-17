@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TripleVideo } from "@/components/TripleVideo";
 import { InnerIcon, OpenIcon } from "@/components/CircleIcons";
 
 export default function About() {
@@ -20,6 +21,12 @@ export default function About() {
         </p>
         <p className="font-round text-lg text-forest">המטרה שלנו: יציאה שבה אף אחד לא נשאר בחוץ.</p>
       </div>
+
+      <section className="mt-10">
+        <h2 className="font-round text-2xl text-forest">🎬 הסרטון שלנו</h2>
+        <p className="mb-4 mt-1 text-soft">הבעיה, הפתרון, ואיך משתמשים ב-Triple שלב אחרי שלב. אפשר ללחוץ על "הפעלת קריינות".</p>
+        <TripleVideo />
+      </section>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <div className="card flex items-center gap-4 p-5 text-forest">
