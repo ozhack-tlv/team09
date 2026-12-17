@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const SCENE_MS = 6000;
 
@@ -263,34 +263,132 @@ const SCENES: (() => ReactNode)[] = [
   ),
 ];
 
+const NARRATION = [
+  "יום שישי, עשר בלילה. החברים שואלים: אז מה עושים? אחד לא יודע, השני רוצה כשר, השלישי רוצה זול, והרביעי רוצה נגיש. אחרי שלוש שעות של גלילה, כולם נרדמו.",
+  "אז הנה הרעיון: טריפל. פחות גלילה, יותר יוצאים. אתר שמתכנן את היציאה המושלמת בשבילכם, לפי מה שכולם רוצים, עם ציון שקוף ובלי ויכוחים.",
+  "יש שתי דרכים לצאת. אינר סירקל, מתכננים עם החברים שלכם. ואופן סירקל, מצטרפים ליציאות פתוחות של אחרים.",
+  "כל אחד עונה על שאלון קצר: אוכל, תקציב, נגישות, כשרות וזמן הגעה. סמארט מאץ' מחשב ונותן ציון שקוף, ואפילו מסביר למה. בלי קסמים.",
+  "עכשיו מצביעים. אם יש רוב, היציאה נסגרת עם קונפטי. ואם אין רוב, מצביעים שוב, רק על מה שנבחר. בלי דרמה.",
+  "ואם רוצים להגיע ביחד, אפשר לפתוח מונית משותפת, הלוך וחזור. רואים מחיר לאדם, מקומות וזמן נסיעה. זו הדמיה, כמובן.",
+  "ביציאה פתוחה, מבקשים להצטרף והיוצר מאשר. יש אימות גיל, נפגשים רק במקום ציבורי, אפשר לדווח ולחסום, ואין צאט פרטי עם זרים.",
+  "ואלה אנחנו: דנה, ניצן ומעיין. תבחרו בנו! צוות טריפל, מקום ראשון!",
+];
+
+// Soft background music: slow chords + a gentle arpeggio, synthesized in the browser (no audio files).
+function startMusic(): () => void {
+  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const ctx = new Ctx();
+  const master = ctx.createGain();
+  master.gain.value = 0.5;
+  master.connect(ctx.destination);
+  const chords = [
+    [261.63, 329.63, 392.0],
+    [220.0, 261.63, 329.63],
+    [174.61, 220.0, 261.63],
+    [196.0, 246.94, 293.66],
+  ];
+  const note = (freq: number, t: number, dur: number, vol: number, type: OscillatorType) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.15);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(master);
+    o.start(t);
+    o.stop(t + dur + 0.1);
+  };
+  let i = 0;
+  const bar = () => {
+    const t = ctx.currentTime + 0.05;
+    const ch = chords[i % chords.length];
+    ch.forEach((f) => note(f / 2, t, 3.4, 0.035, "sine"));
+    [...ch, ch[1]].forEach((f, k) => note(f * 2, t + k * 0.75, 1.4, 0.02, "triangle"));
+    i++;
+  };
+  bar();
+  const id = setInterval(bar, 3000);
+  return () => {
+    clearInterval(id);
+    ctx.close();
+  };
+}
+
 export function TripleVideo() {
   const [scene, setScene] = useState(0);
   const [playing, setPlaying] = useState(true);
+  const [sound, setSound] = useState(false);
+  const [ready, setReady] = useState({ t: false, s: true });
+  const playingRef = useRef(true);
   const last = SCENES.length - 1;
 
+  // Background music while sound is on.
   useEffect(() => {
-    if (!playing || scene >= last) return;
-    const t = setTimeout(() => setScene((s) => s + 1), SCENE_MS);
-    return () => clearTimeout(t);
-  }, [scene, playing, last]);
+    if (!sound || !playing) return;
+    return startMusic();
+  }, [sound, playing]);
+
+  // Narration + minimum scene time. A scene ends when both the timer and the narration are done.
+  useEffect(() => {
+    const voice = sound && typeof window !== "undefined" && "speechSynthesis" in window;
+    setReady({ t: false, s: !voice });
+    const timer = setTimeout(() => setReady((r) => ({ ...r, t: true })), SCENE_MS);
+    const failsafe = setTimeout(() => setReady({ t: true, s: true }), 30000);
+    if (voice) {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(NARRATION[scene]);
+      u.lang = "he-IL";
+      u.rate = 0.95;
+      const he = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("he"));
+      if (he) u.voice = he;
+      u.onend = () => setReady((r) => ({ ...r, s: true }));
+      u.onerror = () => setReady((r) => ({ ...r, s: true }));
+      synth.speak(u);
+      if (!playingRef.current) synth.pause();
+    }
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(failsafe);
+      if (voice) window.speechSynthesis.cancel();
+    };
+  }, [scene, sound]);
+
+  useEffect(() => {
+    playingRef.current = playing;
+    if (sound && "speechSynthesis" in window) {
+      if (playing) window.speechSynthesis.resume();
+      else window.speechSynthesis.pause();
+    }
+  }, [playing, sound]);
+
+  useEffect(() => {
+    if (playing && ready.t && ready.s && scene < last) setScene((x) => x + 1);
+  }, [ready, playing, scene, last]);
 
   return (
     <div className="flex flex-col gap-3">
       <style>{CSS}</style>
-      <div className="relative min-h-[36rem] w-full sm:aspect-video sm:min-h-0 overflow-hidden rounded-[2rem] border-4 border-forest bg-cream shadow-xl" key={scene}>
+      <div className="relative min-h-[36rem] w-full overflow-hidden rounded-[2rem] border-4 border-forest bg-cream shadow-xl sm:aspect-video sm:min-h-0" key={scene}>
         {SCENES[scene]()}
       </div>
+      <p className="rounded-2xl bg-mist p-3 text-center text-sm text-forest">🎙️ {NARRATION[scene]}</p>
       <div className="flex items-center gap-2">
         {SCENES.map((_, i) => (
           <button key={i} onClick={() => setScene(i)} aria-label={`סצנה ${i + 1}`} className={`h-2 flex-1 rounded-full ${i <= scene ? "bg-forest" : "bg-mist"}`} />
         ))}
       </div>
       <div className="flex flex-wrap justify-center gap-2">
-        <button className="btn btn-ghost !py-1.5" onClick={() => setScene((s) => Math.max(0, s - 1))}>→ אחורה</button>
-        <button className="btn btn-clay !py-1.5" onClick={() => setPlaying((p) => !p)}>{playing ? "⏸ עצירה" : "▶ המשך"}</button>
-        <button className="btn btn-ghost !py-1.5" onClick={() => setScene((s) => Math.min(last, s + 1))}>קדימה ←</button>
+        <button className="btn btn-clay !py-1.5" onClick={() => setSound((v) => !v)}>
+          {sound ? "🔇 כיבוי קריינות ומוזיקה" : "🔊 הפעלת קריינות ומוזיקה"}
+        </button>
+        <button className="btn btn-ghost !py-1.5" onClick={() => setScene((x) => Math.max(0, x - 1))}>→ אחורה</button>
+        <button className="btn btn-ghost !py-1.5" onClick={() => setPlaying((v) => !v)}>{playing ? "⏸ עצירה" : "▶ המשך"}</button>
+        <button className="btn btn-ghost !py-1.5" onClick={() => setScene((x) => Math.min(last, x + 1))}>קדימה ←</button>
         <button className="btn btn-primary !py-1.5" onClick={() => { setScene(0); setPlaying(true); }}>🔁 מההתחלה</button>
       </div>
+      <p className="text-center text-xs text-soft">הקול נשמע לפי הקול העברי שמותקן במכשיר. אם אין קול, הכתוביות מופיעות למעלה.</p>
     </div>
   );
 }
