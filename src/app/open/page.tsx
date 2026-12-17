@@ -146,7 +146,7 @@ function OpenCard({ o, fit, mine }: { o: OpenOuting; fit: Fit | null; mine: bool
     <li>
       <Link href={`/open/${o.id}`} className="card flex h-full flex-col overflow-hidden transition hover:-translate-y-1">
         <div className="relative">
-          <VenueArt category={o.category} className="h-28" />
+          <VenueArt category={o.category} name={o.title} className="h-28" />
           <span className={`absolute end-3 top-3 rounded-full px-3 py-1 text-sm font-bold ${left > 0 ? "bg-white text-forest" : "bg-clay text-white"}`}>
             {left > 0 ? `${left} מקומות פנויים` : "מלא"}
           </span>

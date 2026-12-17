@@ -59,7 +59,7 @@ async function Details({ params, searchParams }: Pick<PageProps<"/open/[id]">, "
         {err && <p className="rounded-2xl bg-blush p-4">⚠️ {err}</p>}
 
         <article className="rise card overflow-hidden">
-          <VenueArt category={o.category} className="h-40" />
+          <VenueArt category={o.category} name={o.title} className="h-40" />
           <div className="flex flex-col gap-4 p-6">
             <p className="text-soft">
               {interestById(o.category).icon} {interestById(o.category).label} · {cityLabel(o.city)} · פותח/ת: {o.creator_name}

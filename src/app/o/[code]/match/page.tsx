@@ -256,7 +256,7 @@ function ResultCard(props: { r: Result; rank: number; code: string; voters: stri
   return (
     <article className={`rise card flex flex-col overflow-hidden ${props.chosen ? "ring-4 ring-clay" : ""}`} style={{ animationDelay: `${rank * 0.12}s` }}>
       <div className="relative">
-        <VenueArt category={v.category} />
+        <VenueArt category={v.category} name={v.name} />
         <span className="font-round absolute start-3 top-3 rounded-full bg-white px-3 py-1 text-forest">#{rank}</span>
         <ScoreRing score={r.score} />
         {props.chosen && <span className="absolute bottom-3 start-3 rounded-full bg-clay px-3 py-1 text-sm font-bold text-white">🎉 נבחר!</span>}
