@@ -8,7 +8,7 @@ const SCENE_MS = 5000;
 const W = 1280;
 const H = 720;
 
-const CSS = `
+export const CSS = `
 @keyframes tv-pop{0%{transform:scale(0) rotate(-6deg);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
 @keyframes tv-in{from{transform:translateX(80px);opacity:0}to{transform:none;opacity:1}}
 @keyframes tv-up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
@@ -93,7 +93,7 @@ function Slide({ children, bg = "bg-cream" }: { children: ReactNode; bg?: string
   );
 }
 
-function Girl({ who }: { who: "dana" | "nitzan" | "maayan" }) {
+export function Girl({ who }: { who: "dana" | "nitzan" | "maayan" }) {
   const c = {
     dana: { hair: "#15151a", top: "#2b50a8", pants: "#2b50a8", name: "דנה", glasses: false, long: true },
     nitzan: { hair: "#6b4226", top: "#9aa0a6", pants: "#8a9096", name: "ניצן", glasses: true, long: true },

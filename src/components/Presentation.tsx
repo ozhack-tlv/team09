@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
-import { TripleVideo } from "@/components/TripleVideo";
+import { CSS as VIDEO_CSS, Girl, TripleVideo } from "@/components/TripleVideo";
 import { VenueArt } from "@/components/VenueArt";
 
 const card = "rounded-[28px] border-2 border-forest bg-white";
@@ -134,12 +134,25 @@ const SLIDES: ReactNode[] = [
     </div>
   </div>,
 
-  // 8. Thanks
-  <div key="8" className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-    <div className="rise w-[min(420px,70vw)]"><Logo className="w-full" /></div>
-    <h2 className="rise rise-2 font-round text-4xl text-forest sm:text-6xl">תודה! 💚</h2>
-    <p className="rise rise-3 font-round text-3xl text-clay sm:text-5xl">תצביעו ל-TRIPLE</p>
-    <p className="rise rise-4 font-round text-2xl text-forest sm:text-4xl">קבוצה 09 🏆</p>
+  // 8. Summary + thanks
+  <div key="8" className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+    <style>{VIDEO_CSS}</style>
+    <div className="rise w-[min(300px,60vw)]"><Logo className="w-full" /></div>
+    <h2 className="rise rise-2 font-round text-2xl text-forest sm:text-4xl">יציאה אחת שמתאימה לכולם, ואף אחד לא נשאר לבד</h2>
+    <div className="rise rise-3 flex flex-wrap justify-center gap-2 text-base sm:text-xl">
+      {["🧮 ציון שקוף", "♿ נגישות כחובה", "🔒 פרטיות", "🛡️ בטיחות", "👯 שתי דרכים לצאת"].map((t) => (
+        <span key={t} className="rounded-full border-2 border-forest bg-white px-4 py-1.5 text-forest">{t}</span>
+      ))}
+    </div>
+    <div className="flex items-end justify-center gap-6 sm:gap-12 [&_svg]:!h-40 sm:[&_svg]:!h-56">
+      <Girl who="dana" />
+      <Girl who="nitzan" />
+      <Girl who="maayan" />
+    </div>
+    <div className="rise rise-4 rounded-[28px] border-2 border-forest bg-clay px-8 py-4 text-cream" style={{ boxShadow: "6px 8px 0 #3d5a3c" }}>
+      <p className="font-round text-3xl sm:text-5xl">תצביעו לקבוצה 9! 🏆</p>
+    </div>
+    <p className="rise rise-4 font-round text-xl text-forest sm:text-3xl">תודה רבה 💚 TRIPLE</p>
   </div>,
 ];
 
