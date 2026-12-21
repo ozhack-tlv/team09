@@ -26,6 +26,9 @@ export default function About() {
         <h2 className="font-round text-2xl text-forest">🎬 הסרטון שלנו</h2>
         <p className="mb-4 mt-1 text-soft">הבעיה, הפתרון, ואיך משתמשים ב-Triple שלב אחרי שלב. אפשר ללחוץ על "הפעלת קריינות".</p>
         <TripleVideo />
+        <Link href="/present" className="btn btn-clay mt-4">
+          📊 למצגת שלנו ←
+        </Link>
       </section>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
