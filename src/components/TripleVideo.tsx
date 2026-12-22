@@ -153,7 +153,7 @@ export function Girl({ who }: { who: "dana" | "nitzan" | "maayan" }) {
 
 
 
-const SCENES: (() => ReactNode)[] = [
+export const SCENES: (() => ReactNode)[] = [
   // 0. The problem
   () => (
     <Slide bg="bg-sand">

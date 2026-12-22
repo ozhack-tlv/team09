@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
-import { CSS as VIDEO_CSS, Girl, TripleVideo } from "@/components/TripleVideo";
+import { CSS as VIDEO_CSS, Girl, SCENES, TripleVideo } from "@/components/TripleVideo";
 import { VenueArt } from "@/components/VenueArt";
 
 const card = "rounded-[28px] border-2 border-forest bg-white";
@@ -194,25 +194,54 @@ export function Presentation() {
   );
 }
 
-// One slide per PDF page (1280x720). The video slide becomes a still frame with the link.
-export function PresentationPrint() {
-  const pages = SLIDES.map((sl, n) =>
-    n === 5 ? (
-      <div key="v" className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
-        <Title kicker="רואים את זה בפעולה">הסרטון שלנו</Title>
-        <div className={`${card} flex h-72 w-[30rem] flex-col items-center justify-center gap-3`} style={shadow}>
-          <span className="text-7xl">🎬</span>
-          <b className="font-round text-2xl text-forest">סרטון הדגמה של Triple</b>
+// A PDF cannot play video, so the video appears as a storyboard of its real scenes, plus a clickable link.
+const VIDEO_URL = "https://team09-olive.vercel.app/about";
+const SCENE_NAMES = ["הבעיה", "הפתרון", "1. בוחרים מסלול", "2. פותחים יציאה", "3. שאלון", "4. Smart Match", "5. הצבעה", "6. מונית משותפת", "7. open circle", "הסיום"];
+
+function Thumb({ n }: { n: number }) {
+  const k = 0.28;
+  return (
+    <a href={VIDEO_URL} className="block">
+      <div className="relative overflow-hidden rounded-2xl border-2 border-forest" style={{ width: 1280 * k, height: 720 * k, boxShadow: "4px 5px 0 #3d5a3c" }}>
+        <div dir="rtl" className="absolute right-0 top-0 overflow-hidden" style={{ width: 1280, height: 720, transform: `scale(${k})`, transformOrigin: "top right" }}>
+          {SCENES[n]()}
         </div>
-        <p dir="ltr" className="text-2xl text-forest">team09-olive.vercel.app/about</p>
       </div>
-    ) : (
-      sl
-    ),
+      <p className="mt-2 text-center text-lg font-bold text-forest">{SCENE_NAMES[n]}</p>
+    </a>
   );
+}
+
+function VideoPage({ ids, first }: { ids: number[]; first: boolean }) {
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+      <style>{VIDEO_CSS}</style>
+      <Title kicker={first ? "רואים את זה בפעולה" : "המשך הסרטון"}>{first ? "הסרטון שלנו" : "הסרטון שלנו, חלק 2"}</Title>
+      {first && (
+        <a href={VIDEO_URL} className="rounded-full border-2 border-forest bg-clay px-8 py-3 font-round text-2xl text-cream" style={{ boxShadow: "4px 5px 0 #3d5a3c" }}>
+          ▶ לצפייה בסרטון (לחצו כאן)
+        </a>
+      )}
+      <div className="grid grid-cols-3 gap-x-8 gap-y-4">
+        {ids.map((n) => <Thumb key={n} n={n} />)}
+      </div>
+      <p dir="ltr" className="text-lg text-soft">{VIDEO_URL}</p>
+    </div>
+  );
+}
+
+// One slide per PDF page (1280x720).
+export function PresentationPrint() {
+  const pages: ReactNode[] = [];
+  SLIDES.forEach((sl, n) => {
+    if (n === 5) {
+      pages.push(<VideoPage key="v1" ids={[0, 1, 2, 3, 4, 5]} first />);
+      pages.push(<VideoPage key="v2" ids={[6, 7, 8, 9]} first={false} />);
+    } else pages.push(sl);
+  });
   return (
     <div>
-      <style>{`@page{size:1280px 720px;margin:0}html,body{margin:0;background:#faf3e1}body>header,body>nav,body>footer{display:none!important}img{mix-blend-mode:normal!important}*{animation:none!important}.rise{opacity:1!important;transform:none!important}`}</style>
+      <style>{`@page{size:1280px 720px;margin:0}html,body{margin:0;background:#faf3e1}body>header,body>nav,body>footer{display:none!important}img{mix-blend-mode:normal!important}*{animation:none!important}.rise{opacity:1!important;transform:none!important}.tv-bar{width:var(--w)!important}.tv-confetti{display:none}`}</style>
       {pages.map((pg, n) => (
         <div key={n} className="relative flex overflow-hidden bg-cream" style={{ width: 1280, height: 720, breakAfter: "page" }}>
           <div className="absolute -start-24 -top-24 h-80 w-80 rounded-full bg-sage/25" />
