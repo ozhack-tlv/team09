@@ -193,3 +193,33 @@ export function Presentation() {
     </div>
   );
 }
+
+// One slide per PDF page (1280x720). The video slide becomes a still frame with the link.
+export function PresentationPrint() {
+  const pages = SLIDES.map((sl, n) =>
+    n === 5 ? (
+      <div key="v" className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
+        <Title kicker="רואים את זה בפעולה">הסרטון שלנו</Title>
+        <div className={`${card} flex h-72 w-[30rem] flex-col items-center justify-center gap-3`} style={shadow}>
+          <span className="text-7xl">🎬</span>
+          <b className="font-round text-2xl text-forest">סרטון הדגמה של Triple</b>
+        </div>
+        <p dir="ltr" className="text-2xl text-forest">team09-olive.vercel.app/about</p>
+      </div>
+    ) : (
+      sl
+    ),
+  );
+  return (
+    <div>
+      <style>{`@page{size:1280px 720px;margin:0}html,body{margin:0;background:#faf3e1}body>header,body>nav,body>footer{display:none!important}img{mix-blend-mode:normal!important}*{animation:none!important}.rise{opacity:1!important;transform:none!important}`}</style>
+      {pages.map((pg, n) => (
+        <div key={n} className="relative flex overflow-hidden bg-cream" style={{ width: 1280, height: 720, breakAfter: "page" }}>
+          <div className="absolute -start-24 -top-24 h-80 w-80 rounded-full bg-sage/25" />
+          <div className="absolute -bottom-32 -end-24 h-96 w-96 rounded-full bg-blush/60" />
+          <div className="relative mx-auto flex w-full max-w-6xl flex-col px-12 py-8">{pg}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
